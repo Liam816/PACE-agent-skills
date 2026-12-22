@@ -1,0 +1,32 @@
+# 实测案例与源码索引
+
+有本地 Robotics-Sim 工程时，优先在当前工作区查找 `carton_twin/scan3108` 和 `bottle_twin`。本机原工程候选根目录为 `~/Documents/ChatGPT/Robotics-Sim`。路径失效时按本技能的通用步骤实施。可在项目副本复用函数，别在样例原目录运行会覆盖结果的脚本。工程中的旧文件名仅用于定位，交付与交流用中文短名。调用旧流程前检查批处理循环、文件名和依赖，剔除已弃用的单帧分支。
+
+## 纸箱
+
+以 `carton_twin/scan3108/` 为基准。上级的 `CARTON_ASSET_PIPELINE.md` 可查尺度和仿真约定。换箱时不沿用旧坐标、长边、选帧表或破损遮罩。
+
+| 环节 | 参考实现 | 迁移要点 |
+| --- | --- | --- |
+| 几何 | `src/extract.py`、`annotations.json`、`src/fit_views.py` | 原片为 1080 × 1920 转正 HLG。修改解码规格、主点、帧号、留出集、焦距初值与长度单位。 |
+| 多帧贴图 | `src/fuse.py`、`src/mesh.py` | 更新逐面锚点和四角，重排图集。轻量壳体为 12 个三角形。 |
+| 精细建模 | `sfm/reconstruct.py`、`sfm/measure.py`、`src/relief.py`、`src/label.py`、`src/materials.py`、`src/mesh.py` | 更新点云尺度、面板边界、胶带与翘签掩膜。已按米定标的新点云要去掉旧的 0.530 比例修正。 |
+| 苹果扫描 | `photogrammetry/README.md`、`photogrammetry/compare/align.py` | 旧准备和重跑脚本绑定帧号及参考场景。新片优先用本技能的 Swift 工具。 |
+| 验收 | `src/studio.py`、`src/compare.py`、`src/verify.py` | 重设现场光照、裁切、验收条件与物理参数。 |
+
+样例以包装标称 530 mm 为尺度，拟合约 530 × 345 × 293 mm。顶部和四侧有实拍，底部补色。四个相同机位下，多帧贴图、精细建模、苹果扫描的平均 RGB 误差分别为 19.77、19.45、20.90。苹果扫描捕捉到破角挤压，精细建模在标签和印刷处更清楚。估深扫描及实拍融合尚未在这只纸箱上验证。
+
+## 黑色面霜罐
+
+以 `bottle_twin/` 为基准。原视频为 960 × 544，626 帧，覆盖约 280°。外宽假设为 65 mm。小字、内腔、底部、螺纹和光学参数都有不确定性。
+
+| 环节 | 参考实现 | 迁移要点 |
+| --- | --- | --- |
+| 多帧贴图 | `src/fit.py`、`src/shape.py`、`src/surface.py`、`src/fuse.py`、`print/fuse_print.py`、`print/reconstruct.py` | 重新定义轮廓搜索区、阈值、初始方位、口沿椭圆、印刷四角和帧号。原例用 31 帧拟合，正背各 45 帧配准。 |
+| 精细建模 | `src/paint.py`、`src/model.py`、`src/gltf.py` | 替换截面、口沿、壁厚、螺纹和标签布局。样例套用了特定圆角方罐的结构先验。 |
+| 苹果扫描 | `apple/README.md`、`apple/markers.py`、`apple/box.swift`、`apple/capture.swift` | 无定位条的扫描仅覆盖局部。加入外部定位条并在估姿后做三维裁切，83 帧均注册，侧壁仍有缺面。 |
+| 估深扫描 | `apple/depth/visual_hull.py`、`apple/depth/volume.cpp`、`apple/cameras.py`、`src/reproject.py` | 临时三维斑点生成器按 `makeplus` 函数查找。重设体素尺度、相机、裁切、位姿参考、可见性和深度单位。96 帧辅助扫描生成闭合外壳，但封住了开口。 |
+| 实拍融合 | `src/transfer.py`、`src/fusion.py` | 先恢复供色网格坐标，再用径向求交。正面由 17 个配准机位重新定位，背标独立贴图。重新标定局部变换、去高光阈值及材质槽。 |
+| 验收 | `src/fusion_check.py`、`src/detail_check.py`、`src/verify.py` | 按新片重画检查区域，检查相机顺序及几何一致性。 |
+
+精细建模与实拍融合的 107,392 个三角形及其法线、UV、索引一致。原五帧平均误差由 22.53 降到 19.25，另取五帧由 24.11 降到 21.70。实拍融合在十帧中有七帧更低，部分侧面仍是精细建模更接近原片。两组渲染采样设置不同。上述结果仅用于选择起点，不能当作新视频的验收阈值。
