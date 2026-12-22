@@ -7,7 +7,7 @@ PACE 团队的 Agent Skill 库。每个 Skill 放在 `skills/` 下的独立目�
 | Skill | 用途 |
 | --- | --- |
 | [oss-ssh-upload](skills/oss-ssh-upload/SKILL.md) | 将 SSH 可访问的服务器文件或目录直传到阿里云 OSS，支持分片续传和 CRC64 校验。 |
-| [video-to-3d](skills/video-to-3d/SKILL.md) | 从环拍或转台视频重建纸箱、瓶罐等单件实物，导出带实拍纹理的 GLB 模型，并与原片做同机位对照。 |
+| [video-to-3d](skills/video-to-3d/SKILL.md) | 从环拍或转台视频重建纸箱、瓶罐等实物，支持带贴图的 GLB、碰撞网格、同机位对照和可选的展示视频。 |
 
 ## 安装单个 Skill
 
@@ -40,6 +40,16 @@ ln -s "$(pwd)/skills/$skill" "$HOME/.agents/skills/"
 | [实拍融合](skills/video-to-3d/references/fusion.md) | 把实拍纹理转移到精细网格上，兼顾瓶罐开口、真实色泽和标签印刷。 |
 
 [选帧](skills/video-to-3d/references/input.md)需要 FFmpeg、ffprobe、NumPy 和 OpenCV。[检查 GLB](skills/video-to-3d/references/quality.md) 还需 Pillow 和 trimesh。运行 Apple Object Capture 需要支持 RealityKit 摄影测量的 Mac 和 Swift 编译器。
+
+如果只需要几何形状或碰撞网格，可以明确要求省去贴图和渲染。
+
+#### 可选的展示视频
+
+需要旋转演示或动态对比时，请在请求中说明。可以复用已有模型和原片机位，也可以把多个物体分组排版。每组的实拍画面和模型视图共用时间与姿态。普通重建和静态对照默认不生成视频。
+
+> 用 `$video-to-3d` 把这 12 个纸箱的重建结果做成一段 4K 视频。按 2 列 × 6 行同屏展示，每箱从左到右依次放原片、精细建模、苹果扫描和碰撞网格。
+
+[showcase.py](skills/video-to-3d/scripts/showcase.py) 的命令行只输出 JSON 布局。项目提供各视图画面后，可调用 `write_movie` 合成无声 MP4。编码需要 NumPy、Pillow 和支持 libx264 的 FFmpeg，使用 `camera_track` 插值机位还需要 SciPy。详见[展示视频指南](skills/video-to-3d/references/showcase.md)。
 
 ### oss-ssh-upload
 
