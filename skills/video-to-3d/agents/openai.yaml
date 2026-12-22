@@ -1,4 +1,4 @@
 interface:
   display_name: "环拍视频转 3D"
-  short_description: "从环拍视频重建纸箱、瓶罐等实物，可选五种建模方案并与实拍对照"
-  default_prompt: "用 $video-to-3d 分析这段环拍视频，选择合适的方案重建带实拍纹理的三维模型，并给出同机位对照。"
+  short_description: "五种方案重建环拍实物，有实测深度时自动定标并报告绝对尺寸"
+  default_prompt: "用 $video-to-3d 按选定方案重建带实拍纹理的三维模型并给出同机位对照，未指定时选择合适的方案。有实测深度时自动恢复真实尺度并报告绝对尺寸。"

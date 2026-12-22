@@ -7,7 +7,7 @@ PACE 团队的 Agent Skill 库。每个 Skill 放在 `skills/` 下的独立目�
 | Skill | 用途 |
 | --- | --- |
 | [oss-ssh-upload](skills/oss-ssh-upload/SKILL.md) | 将 SSH 可访问的服务器文件或目录直传到阿里云 OSS，支持分片续传和 CRC64 校验。 |
-| [video-to-3d](skills/video-to-3d/SKILL.md) | 从环拍或转台视频重建纸箱、瓶罐等实物，支持带贴图的 GLB、碰撞网格、同机位对照和可选的展示视频。 |
+| [video-to-3d](skills/video-to-3d/SKILL.md) | 从环拍视频、转台视频或 RGB-D 录制目录重建实物。支持用实测深度恢复真实尺寸，导出带贴图的 GLB 或碰撞网格，并按需制作同机位对照和展示视频。 |
 
 ## 安装单个 Skill
 
@@ -25,9 +25,15 @@ ln -s "$(pwd)/skills/$skill" "$HOME/.agents/skills/"
 
 ### video-to-3d
 
-提供一段从多个角度拍摄同一件实物的视频。如果需要模型还原实际尺寸，请一并提供至少一条实测边长或直径。
+提供一段从多个角度拍摄同一件实物的视频，或包含彩色视频和深度数据的 RGB-D 录制目录。
 
-> 用 $video-to-3d 对 `box.mov` 做精细建模。纸箱长边实测 530 mm。导出带贴图的 GLB，预留 5 帧做同机位对照，并标出没拍到的区域。
+技能会检查视频轨道和配套文件中的 LiDAR 等实测深度。确认单位、时间同步和空间配准后，五种建模方案都能用多帧深度恢复真实尺寸，无需额外参照物。若深度不可用，可提供一条实测边长或直径来定标。没有可靠尺度依据时，模型只保留相对比例。
+
+> 用 `$video-to-3d` 对 `recording/` 里的纸箱做精细建模。用实测深度定标，按长、深、高报告毫米尺寸，并用预留帧核验。
+
+[RGB-D 定标指南](skills/video-to-3d/references/rgbd.md) 介绍了支持的录制格式和核验方法。选帧时发现候选深度数据后，[配对工具](skills/video-to-3d/scripts/rgbd_input.py) 会生成 `rgbd.json`。`paired` 仅表示时间配对成功。确认空间配准和深度单位后，再用 [depth_scale.py](skills/video-to-3d/scripts/depth_scale.py) 计算米制比例。
+
+> 用 `$video-to-3d` 对 `box.mov` 做精细建模。纸箱长边实测 530 mm。导出带贴图的 GLB，预留 5 帧做同机位对照，并标出没拍到的区域。
 
 可以让 Agent 根据素材选方案，也可以直接指定以下五种方案之一。
 

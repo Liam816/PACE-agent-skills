@@ -11,12 +11,22 @@ import numpy as np
 
 
 def probe(src):
-    cmd = ['ffprobe', '-v', 'error', '-select_streams', 'v:0', '-show_entries',
-           'stream=width,height,codec_name,pix_fmt,color_transfer,color_space,color_primaries,avg_frame_rate,duration:stream_side_data=rotation',
+    cmd = ['ffprobe', '-v', 'error', '-select_streams', 'v', '-show_entries',
+           'stream=width,height,codec_name,pix_fmt,color_transfer,color_space,color_primaries,avg_frame_rate,duration:stream_side_data=rotation:stream_tags=handler_name,title',
            '-of', 'json', str(src)]
     streams = json.loads(subprocess.check_output(cmd))['streams']
     if not streams:
         raise ValueError('No video stream')
+    depth_tracks = [i for i,s in enumerate(streams) if any(
+        word in str(s.get('tags', {})).lower() for word in ('depth','disparity','深度'))]
+    if 0 in depth_tracks:
+        raise ValueError('First video track appears to contain depth. Select the RGB stream first.')
+    streams[0].pop('tags', None)
+    if depth_tracks:
+        streams[0]['depth_tracks'] = depth_tracks
+    other = [i for i in range(1,len(streams)) if i not in depth_tracks]
+    if other:
+        streams[0]['other_video_tracks'] = other
     return streams[0]
 
 
@@ -129,8 +139,12 @@ def extract(src, out, ids, hold, scores, mode, roi):
 
 
 def main():
+    if __package__:
+        from .rgbd_input import movie_path, discover
+    else:
+        from rgbd_input import movie_path, discover
     a=argparse.ArgumentParser(description=__doc__)
-    a.add_argument('movie',type=Path)
+    a.add_argument('movie',type=Path,help='RGB video or recording folder with a single rgb/color video')
     a.add_argument('out',type=Path,help='new job directory')
     a.add_argument('--views',type=int,default=72,help='maximum number of construction views')
     a.add_argument('--holdout',type=int,default=5,help='extra check views')
@@ -139,8 +153,10 @@ def main():
     opt=a.parse_args()
     if opt.out.exists():
         a.error('Choose a new output directory')
-    if not opt.movie.is_file():
-        a.error('Movie not found')
+    try:
+        opt.movie=movie_path(opt.movie)
+    except ValueError as exc:
+        a.error(str(exc))
     meta=probe(opt.movie)
     tag=meta.get('color_transfer')
     mode=opt.transfer
@@ -156,6 +172,11 @@ def main():
     records=extract(opt.movie,opt.out,ids,hold,scores,mode,opt.roi)
     report=dict(source=opt.movie.name,stream=meta,decoded_frames=len(scores),zero_based=True,
                 transfer_used=mode,roi_ltrb=opt.roi,holdout=sorted(hold),frames=records)
+    depth=discover(opt.movie,report)
+    if depth:
+        report['rgbd']='rgbd.json'
+        (opt.out/'rgbd.json').write_text(json.dumps(depth,indent=2,ensure_ascii=False,allow_nan=False)+'\n',encoding='utf-8')
+        print('RGB-D:', depth['status'], depth.get('reason',''), opt.out/'rgbd.json')
     (opt.out/'frames.json').write_text(json.dumps(report,indent=2,ensure_ascii=False)+'\n',encoding='utf-8')
     print(len(ids)-len(hold),'input,',len(hold),'check,',mode,opt.out/'contact.jpg')
 

@@ -2,11 +2,13 @@
 
 ## 准备
 
-下文 `SKILL` 指当前技能目录，`PY` 指安装了依赖的 Python 解释器，`MOVIE` 为视频绝对路径。`JOB` 为项目中一个尚不存在的绝对路径。优先复用环境。选帧用 FFmpeg、ffprobe、NumPy 和 OpenCV。回读模型还需 Pillow、trimesh。相机拟合可用 SciPy，稀疏点云可用 COLMAP。只为本次要用的步骤补依赖。
+下文 `SKILL` 指当前技能目录，`PY` 指安装了依赖的 Python 解释器，`MOVIE` 为视频绝对路径或带唯一 rgb、color 或 colour 主视频的录制目录。`JOB` 为项目中一个尚不存在的绝对路径。优先复用环境。选帧用 FFmpeg、ffprobe、NumPy 和 OpenCV。回读模型还需 Pillow、trimesh。相机拟合可用 SciPy，稀疏点云可用 COLMAP。只为本次要用的步骤补依赖。
 
 ~~~sh
 "$PY" "$SKILL/scripts/select_frames.py" "$MOVIE" "$JOB" --views 72 --holdout 5
 ~~~
+
+工具会检查同目录深度文件和视频轨道，发现候选时写出 `rgbd.json`。遇到深度、视差或相机标定文件就读 [RGB-D 定标](rgbd.md)，核对每段录制的来源和单位。`paired` 表示已按时间配对，仍需检查空间配准并执行定标。`needs_registration` 时按记录的原因适配输入。批量枚举时跳过深度、置信度和掩膜视频，避免重复建模。
 
 [select_frames.py](../scripts/select_frames.py) 按解码顺序编号，从零开始。按帧数均匀分段，段内选主体区域较清楚的一帧。`--roi 0.28 0.24 0.65 0.70` 指在转正画面中用于评估锐度的左、上、右、下归一化坐标，不裁切输出。主体移动时用能包住全轨迹的区域，或改用跟踪框。按帧取样不保证视角均匀，变帧率视频需要精确时间时额外记录逐帧时间戳。
 

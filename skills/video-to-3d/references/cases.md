@@ -2,6 +2,10 @@
 
 有本地 Robotics-Sim 工程时，优先在当前工作区查找 `carton_twin/scan3108` 和 `bottle_twin`。本机原工程候选根目录为 `~/Documents/ChatGPT/Robotics-Sim`。路径失效时按本技能的通用步骤实施。可在项目副本复用函数，别在样例原目录运行会覆盖结果的脚本。工程中的旧文件名仅用于定位，交付与交流用中文短名。调用旧流程前检查批处理循环、文件名和依赖，剔除已弃用的单帧分支。
 
+## RGB-D 纸箱
+
+工程 `lidar_box_7b9120db66/src/` 中，`align.py` 对齐 SfM 与手机轨迹，`fit.py` 拟合箱面和支撑面，`calibrate.py` 统计分面深度比，`check_pose.py` 和 `check.py` 核验预留机位。复用时按 [RGB-D 定标](rgbd.md) 重新配对时间和确定单位。此例的首个视频包未显示，不能沿用源码里的固定帧偏移、分辨率、尺度或遮罩。外观按所选方案制作。
+
 ## 纸箱
 
 以 `carton_twin/scan3108/` 为基准。上级的 `CARTON_ASSET_PIPELINE.md` 可查尺度和仿真约定。换箱时不沿用旧坐标、长边、选帧表或破损遮罩。
