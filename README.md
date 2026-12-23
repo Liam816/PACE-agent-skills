@@ -7,7 +7,7 @@ PACE 团队的 Agent Skill 库。每个 Skill 放在 `skills/` 下的独立目�
 | Skill | 用途 |
 | --- | --- |
 | [oss-ssh-upload](skills/oss-ssh-upload/SKILL.md) | 将 SSH 可访问的服务器文件或目录直传到阿里云 OSS，支持分片续传和 CRC64 校验。 |
-| [video-to-3d](skills/video-to-3d/SKILL.md) | 从环拍视频、转台视频或 RGB-D 录制目录重建实物。支持用实测深度恢复真实尺寸，导出带贴图的 GLB、可编辑的 Blender 工程或碰撞网格，并按需制作同机位对照和展示视频。 |
+| [video-to-3d](skills/video-to-3d/SKILL.md) | 从环拍视频、转台视频或 RGB-D 录制目录重建日常物品、机器人和机械装配体的静态模型。支持用实测深度恢复真实尺寸，导出带贴图的 GLB、可编辑的 Blender 工程或碰撞网格，并按需制作同机位对照和展示视频。 |
 
 ## 安装单个 Skill
 
@@ -40,11 +40,11 @@ ln -s "$(pwd)/skills/$skill" "$HOME/.agents/skills/"
 | 方案 | 适用场景 |
 | --- | --- |
 | [多帧贴图](skills/video-to-3d/references/modeling.md#多帧贴图) | 将多帧实拍融合到简化网格上，适合批量处理和轻量仿真。 |
-| [精细建模](skills/video-to-3d/references/modeling.md#精细建模) | 需要近看开口、螺纹、翘起的标签等细节，或在不同光照下渲染。 |
+| [精细建模](skills/video-to-3d/references/modeling.md#精细建模) | 适合近看开口、螺纹和翘起的标签，也可用[机械建模](skills/video-to-3d/references/mechanical.md)分支按轴线和安装面装配零件。 |
 | [苹果扫描](skills/video-to-3d/references/scanning.md#苹果扫描) | 用 Apple Object Capture 自动重建不规则外形。 |
 | [估深扫描](skills/video-to-3d/references/scanning.md#估深扫描) | 反光或弱纹理导致扫描缺面时，用多视角轮廓估计深度，辅助扫描。 |
 | [实拍融合](skills/video-to-3d/references/fusion.md) | 把实拍纹理转移到精细网格上，兼顾瓶罐开口、真实色泽和标签印刷。 |
-| [blender](skills/video-to-3d/references/blender.md) | 在 Blender 中用 Python 创建可编辑部件和材质，用 Cycles 渲染。适合后续调整几何、材质或机位。 |
+| [blender](skills/video-to-3d/references/blender.md) | 在 Blender 中用 Python 创建可编辑部件和材质，默认用 Cycles 渲染。适合后续调整几何、材质或机位。 |
 
 > 用 `$video-to-3d` 的 `blender` 方案重建 `cup.mov` 里的饮料杯。杯体、杯盖和吸管分别建模，交付可编辑的 `.blend`、产品 GLB、建模脚本和同机位对照图。
 
@@ -53,6 +53,14 @@ ln -s "$(pwd)/skills/$skill" "$HOME/.agents/skills/"
 [选帧](skills/video-to-3d/references/input.md) 需要 FFmpeg、ffprobe、NumPy 和 OpenCV。[检查 GLB](skills/video-to-3d/references/quality.md) 还需 Pillow 和 trimesh。运行 Apple Object Capture 需要支持 RealityKit 摄影测量的 Mac 和 Swift 编译器。
 
 如果只需要几何形状或碰撞网格，可以明确要求省去贴图和渲染。
+
+#### 机械建模与渲染
+
+重建机器人、夹具或工具时，可以点名“机械建模”。它属于精细建模，按一个指定姿态装配零件并保留可编辑参数。用于可动仿真前，还需核对关节、限位、惯量和碰撞体。详见 [Marvin 双臂机器人案例](skills/video-to-3d/references/cases.md#marvin-双臂机器人)。
+
+> 用 `$video-to-3d` 对 `robot.mov` 做机械建模，保留各连杆和夹爪的参数。用 Embree 渲染白模，与预留帧对照轮廓和轴心位置。
+
+六种重建方案都可以选用 [Embree CPU 渲染后端](skills/video-to-3d/references/embree.md)，默认关闭。它读取导出的静态 GLB，适合检查不透明部件的装配、轮廓和多机位预览。启用时需要 NumPy、Pillow、trimesh、C++17 编译器和 Embree 3 的头文件及动态库。需要保留折射、透射或复杂材质节点时，优先使用 Cycles 等支持这些效果的渲染器。
 
 #### 可选的展示视频
 

@@ -2,6 +2,14 @@
 
 有本地 Robotics-Sim 工程时，优先在当前工作区查找下列目录。本机原工程候选根目录为 `~/Documents/ChatGPT/Robotics-Sim`。路径失效时按本技能的通用步骤实施。可在项目副本复用函数，别在样例原目录运行会覆盖结果的脚本。工程中的旧文件名仅用于定位，交付与交流用方案短名。调用旧流程前检查批处理循环、文件名和依赖，剔除已弃用的单帧分支。
 
+## Marvin 双臂机器人
+
+精细建模的[机械建模分支](mechanical.md)。参考根目录的 `01_手机视频到机器人精细建模.md` 和 `dual_arm/`。原片只覆盖约 78°，转盘至顶板 1,200 mm 为假设尺度。历史五个对照机位均有标注参与拟合，只能做内部核查。
+
+- `reconstruct.py` 恢复相机，`measure.py` 三角化标注并优化对称坐标系。重做时更新帧号、特征、姿态与尺度，排除视差不足的点，另留验证机位。
+- `chassis.py`、`mast.py`、`arms.py`、`gripper.py` 保存人工调整后的部件参数，`geom.py` 提供几何和材质，`build.py` 装配导出。只重算点云不会更新这些参数。历史 GLB 按部件组和材质合并，细改螺栓等需回源码。
+- `render.py` 和 `trace.cpp` 复现原工程出图。历史缓存的气管走线可能早于最终 GLB 版本，比对时用同一版几何重渲染。跨工程选用 Embree 时读[通用后端](embree.md)。`verify.py` 检查导出和特征投影。后续仿真另有 URDF、CAD 和标定资料，吸盘手复用前要重核工具坐标和接触面。
+
 ## blender 饮料杯
 
 参考 `misc_desktop_objects/cup_blender/src/`。外部脚本 `calibration.py`、`fit_parts.py` 和 `print_texture.py` 处理 RGB-D 尺度、部件尺寸与纸套实拍纹理。Blender 内的 `build.py` 从截面、曲线与局部开孔建出杯体、杯盖、吸管等，导出产品 GLB，完善折射、微表面、棚灯和相机后保存工程。`render.py` 重新打开工程用 Cycles 渲染，`reopen.py` 和 `check_model.py` 核验导出结果、轮廓与深度。

@@ -1,11 +1,13 @@
 # blender
 
-用本机 Blender 的 Python API 从测量结果生成可编辑部件、UV 和材质节点，在同一工程布光、架设相机并用 Cycles 渲染。适合需要调整部件、截面、材质、灯光或机位的重建。方案短名固定为 `blender`。
+用本机 Blender 的 Python API 从测量结果生成可编辑部件、UV 和材质节点，在同一工程布光、架设相机，原生渲染默认使用 Cycles。适合需要调整部件、截面、材质、灯光或机位的重建。方案短名固定为 `blender`。
+
+选用 [Embree](embree.md) 时保留 Blender 原生建模、工程保存、回读和 GLB 核验。用产品 GLB 出图，标注后端。只需 Embree 时省去 Cycles 试片和下方检查命令中的 `--render`，无需重复出图。GLB 不携带整个棚拍工程，涉及透射、复杂节点等效果时按目标复核。
 
 ## 分工与输入
 
 - 外部工具可做解码、分割、位姿、[RGB-D 定标](rgbd.md)、轮廓拟合、从建模帧提取纹理、数值验收及拼版。向 Blender 传入尺寸、截面采样、关键点、相机、纹理等。旧网格或扫描可供测量参考，最终几何由 Blender 脚本建立。无需先跑其他方案。报告实际使用的辅助步骤，区分原生建模渲染与全流程只用 Blender。
-- 沿用[选帧与标定](input.md)的 `SKILL`、`PY`、`JOB`。为每件物体在作业目录保存独立的建模脚本、参数、纹理及重跑命令。优先用用户指定的 `BLENDER` 或 PATH 中的 `blender`。macOS 也检查 `/Applications/mineApp/Blender.app/Contents/MacOS/Blender` 和 `/Applications/Blender.app/Contents/MacOS/Blender`。以实际可执行文件为准，运行 `"$BLENDER" --version`。若不可用，说明缺少的运行环境，保留已完成的测量与脚本，勿把其他渲染器的结果标作本方案。
+- 沿用[选帧与标定](input.md)的 `SKILL`、`PY`、`JOB`。为每件物体在作业目录保存独立的建模脚本、参数、纹理及重跑命令。优先用用户指定的 `BLENDER` 或 PATH 中的 `blender`。macOS 也检查 `/Applications/mineApp/Blender.app/Contents/MacOS/Blender` 和 `/Applications/Blender.app/Contents/MacOS/Blender`。以实际可执行文件为准，运行 `"$BLENDER" --version`。若不可用，说明缺少的运行环境，保留已完成的测量与脚本，仅从现有 GLB 渲染时注明模型来源和实际后端。
 - 建模帧用于拟合尺寸、截面、转角、分件、遮挡关系和印刷定位。固定几何、相机内参和尺度后，只为留出帧求外参。透明、镜面区域用可靠的不透明表面定标，再以多视角边缘约束外形。几何与相机中心同步换算米，场景单位比例为 1。无绝对依据时明确标记相对尺度。
 
 ## 在 Blender 内建模
@@ -56,6 +58,6 @@ scene.collection.children.link(product)
 
 [blender_check.py](../scripts/blender_check.py) 重新打开工程，递归检查指定集合的求值网格、材质槽和图像，再在空场景导入 GLB。核对 `passed`、部件差异、退化面和外链图像。缺图、无效网格或总外包偏差超限会失败。默认容差 `1e-6` 米只用于比较导出前后的坐标。需要逐件同名同外包时加 `--strict-parts`。报告是 Blender 世界 XYZ，Z 向上，GLB 工具报告为 Y 向上。
 
-`--camera` 可指定工程内的相机全名，省略时使用活动相机。免渲染时去掉 `--render` 和相机、采样参数。预览仅用于回读检查。正式渲染从已保存工程按目标分辨率用 `bpy.ops.render.render(write_still=True)` 出图。多机位批量渲染时只需打开一次工程。
+`--camera` 可指定工程内的相机全名，省略时使用活动相机。免渲染时去掉 `--render` 和相机、采样参数。预览仅用于回读检查。正式 Cycles 渲染从已保存工程按目标分辨率用 `bpy.ops.render.render(write_still=True)` 出图。多机位批量渲染时只需打开一次工程。
 
 按[验收与交付](quality.md)复核几何和实物尺寸。默认交付打包好的 .blend、产品 GLB、脚本与重跑输入、尺寸依据及局限。视觉交付另附同机位对照并检查换光表现。可参考[饮料杯工程](cases.md#blender-饮料杯)。
