@@ -1,4 +1,4 @@
 interface:
   display_name: "环拍视频转 3D"
-  short_description: "五种方案重建环拍实物，有实测深度时自动定标并报告绝对尺寸"
-  default_prompt: "用 $video-to-3d 按选定方案重建带实拍纹理的三维模型并给出同机位对照，未指定时选择合适的方案。有实测深度时自动恢复真实尺度并报告绝对尺寸。"
+  short_description: "六种环拍重建方案，含 blender 原生建模与渲染，支持实测深度定标"
+  default_prompt: "用 $video-to-3d 按选定方案重建三维模型，未指定时选择合适的方案。视觉模型配实拍纹理和同机位对照。有实测深度时自动恢复真实尺度并报告绝对尺寸。"

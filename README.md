@@ -7,7 +7,7 @@ PACE 团队的 Agent Skill 库。每个 Skill 放在 `skills/` 下的独立目�
 | Skill | 用途 |
 | --- | --- |
 | [oss-ssh-upload](skills/oss-ssh-upload/SKILL.md) | 将 SSH 可访问的服务器文件或目录直传到阿里云 OSS，支持分片续传和 CRC64 校验。 |
-| [video-to-3d](skills/video-to-3d/SKILL.md) | 从环拍视频、转台视频或 RGB-D 录制目录重建实物。支持用实测深度恢复真实尺寸，导出带贴图的 GLB 或碰撞网格，并按需制作同机位对照和展示视频。 |
+| [video-to-3d](skills/video-to-3d/SKILL.md) | 从环拍视频、转台视频或 RGB-D 录制目录重建实物。支持用实测深度恢复真实尺寸，导出带贴图的 GLB、可编辑的 Blender 工程或碰撞网格，并按需制作同机位对照和展示视频。 |
 
 ## 安装单个 Skill
 
@@ -27,7 +27,7 @@ ln -s "$(pwd)/skills/$skill" "$HOME/.agents/skills/"
 
 提供一段从多个角度拍摄同一件实物的视频，或包含彩色视频和深度数据的 RGB-D 录制目录。
 
-技能会检查视频轨道和配套文件中的 LiDAR 等实测深度。确认单位、时间同步和空间配准后，五种建模方案都能用多帧深度恢复真实尺寸，无需额外参照物。若深度不可用，可提供一条实测边长或直径来定标。没有可靠尺度依据时，模型只保留相对比例。
+技能会检查视频轨道和配套文件中的 LiDAR 等实测深度。确认单位、时间同步和空间配准后，六种建模方案都能用多帧深度恢复真实尺寸，无需额外参照物。若深度不可用，可提供一条实测边长或直径来定标。没有可靠尺度依据时，模型只保留相对比例。
 
 > 用 `$video-to-3d` 对 `recording/` 里的纸箱做精细建模。用实测深度定标，按长、深、高报告毫米尺寸，并用预留帧核验。
 
@@ -35,7 +35,7 @@ ln -s "$(pwd)/skills/$skill" "$HOME/.agents/skills/"
 
 > 用 `$video-to-3d` 对 `box.mov` 做精细建模。纸箱长边实测 530 mm。导出带贴图的 GLB，预留 5 帧做同机位对照，并标出没拍到的区域。
 
-可以让 Agent 根据素材选方案，也可以直接指定以下五种方案之一。
+可以让 Agent 根据素材选方案，也可以直接指定以下六种方案之一。指定“全部方案”时会包含 `blender`，指定“原来五种”时只运行前五种。
 
 | 方案 | 适用场景 |
 | --- | --- |
@@ -44,14 +44,19 @@ ln -s "$(pwd)/skills/$skill" "$HOME/.agents/skills/"
 | [苹果扫描](skills/video-to-3d/references/scanning.md#苹果扫描) | 用 Apple Object Capture 自动重建不规则外形。 |
 | [估深扫描](skills/video-to-3d/references/scanning.md#估深扫描) | 反光或弱纹理导致扫描缺面时，用多视角轮廓估计深度，辅助扫描。 |
 | [实拍融合](skills/video-to-3d/references/fusion.md) | 把实拍纹理转移到精细网格上，兼顾瓶罐开口、真实色泽和标签印刷。 |
+| [blender](skills/video-to-3d/references/blender.md) | 在 Blender 中用 Python 创建可编辑部件和材质，用 Cycles 渲染。适合后续调整几何、材质或机位。 |
 
-[选帧](skills/video-to-3d/references/input.md)需要 FFmpeg、ffprobe、NumPy 和 OpenCV。[检查 GLB](skills/video-to-3d/references/quality.md) 还需 Pillow 和 trimesh。运行 Apple Object Capture 需要支持 RealityKit 摄影测量的 Mac 和 Swift 编译器。
+> 用 `$video-to-3d` 的 `blender` 方案重建 `cup.mov` 里的饮料杯。杯体、杯盖和吸管分别建模，交付可编辑的 `.blend`、产品 GLB、建模脚本和同机位对照图。
+
+`blender` 方案需要本机安装 Blender。[建模工具](skills/video-to-3d/scripts/blender_native.py) 提供旋转体建模、相机设置和导出功能。[验收工具](skills/video-to-3d/scripts/blender_check.py) 会重新打开工程并导入 GLB，核对部件、外包尺寸和贴图。如果只需渲染或转换已有模型，可直接提供模型文件。
+
+[选帧](skills/video-to-3d/references/input.md) 需要 FFmpeg、ffprobe、NumPy 和 OpenCV。[检查 GLB](skills/video-to-3d/references/quality.md) 还需 Pillow 和 trimesh。运行 Apple Object Capture 需要支持 RealityKit 摄影测量的 Mac 和 Swift 编译器。
 
 如果只需要几何形状或碰撞网格，可以明确要求省去贴图和渲染。
 
 #### 可选的展示视频
 
-需要旋转演示或动态对比时，请在请求中说明。可以复用已有模型和原片机位，也可以把多个物体分组排版。每组的实拍画面和模型视图共用时间与姿态。普通重建和静态对照默认不生成视频。
+需要旋转演示或动态对比时，请在请求中说明。可以复用已有模型和原片机位，也可以把多个物体分组排版。每组的实拍画面和模型视图共用时间与姿态。原片与全部六种方案同屏对照时，每件物体有七个视图。普通重建和静态对照默认不生成视频。
 
 > 用 `$video-to-3d` 把这 12 个纸箱的重建结果做成一段 4K 视频。按 2 列 × 6 行同屏展示，每箱从左到右依次放原片、精细建模、苹果扫描和碰撞网格。
 
