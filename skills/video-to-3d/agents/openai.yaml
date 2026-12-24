@@ -1,4 +1,4 @@
 interface:
-  display_name: "环拍视频转 3D"
-  short_description: "六种环拍重建方案，含机械建模、blender 与实测深度定标，可选 Embree 渲染"
-  default_prompt: "用 $video-to-3d 按选定方案重建三维模型，未指定时根据物体和目标选择方案，按需选择渲染后端并做同机位对照。有实测深度时自动恢复真实尺度并报告绝对尺寸。"
+  display_name: "环拍视频转 3D 与仿真视觉对齐"
+  short_description: "双方案视觉建模、三角面碰撞与深度定标，按场景和相机缩小仿真视觉差距"
+  default_prompt: "用 $video-to-3d 分别用精细建模和 blender 建模并渲染，用多帧贴图方案计算三角面碰撞模型，有实测深度就恢复绝对尺寸。基于这个仿真工程和真实采集数据，执行仿真视觉对齐，优化相机的 Domain Gap，保持物理仿真和动作轨迹不变。"

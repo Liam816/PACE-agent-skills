@@ -7,7 +7,7 @@ PACE 团队的 Agent Skill 库。每个 Skill 放在 `skills/` 下的独立目�
 | Skill | 用途 |
 | --- | --- |
 | [oss-ssh-upload](skills/oss-ssh-upload/SKILL.md) | 将 SSH 可访问的服务器文件或目录直传到阿里云 OSS，支持分片续传和 CRC64 校验。 |
-| [video-to-3d](skills/video-to-3d/SKILL.md) | 从环拍视频、转台视频或 RGB-D 录制目录重建日常物品、机器人和机械装配体的静态模型。支持用实测深度恢复真实尺寸，导出带贴图的 GLB、可编辑的 Blender 工程或碰撞网格，并按需制作同机位对照和展示视频。 |
+| [video-to-3d](skills/video-to-3d/SKILL.md) | 从环拍、转台视频或 RGB-D 录制重建实物，生成视觉模型和三角面碰撞网格。支持对照实拍逐相机优化仿真画面，保持物理配置与动作轨迹不变。 |
 
 ## 安装单个 Skill
 
@@ -25,7 +25,11 @@ ln -s "$(pwd)/skills/$skill" "$HOME/.agents/skills/"
 
 ### video-to-3d
 
-提供一段从多个角度拍摄同一件实物的视频，或包含彩色视频和深度数据的 RGB-D 录制目录。
+完整建模需要同一物体的多视角视频或 RGB-D 录制目录。默认分别用精细建模和 Blender 原生建模生成两套视觉模型，在相同光照和机位下渲染，再用多帧贴图方案拟合的简化几何生成独立的[三角面碰撞网格](skills/video-to-3d/references/collision.md)。如果同时提供仿真工程和真实采集数据，还会逐相机做视觉对齐。
+
+> 用 `$video-to-3d` 重建 `objects/` 里的纸箱。用 `recordings/` 的实拍对齐 `sim/` 里的头部相机和鱼眼相机，保留原碰撞体、物理参数和动作轨迹。
+
+#### 尺度与建模方案
 
 技能会检查视频轨道和配套文件中的 LiDAR 等实测深度。确认单位、时间同步和空间配准后，六种建模方案都能用多帧深度恢复真实尺寸，无需额外参照物。若深度不可用，可提供一条实测边长或直径来定标。没有可靠尺度依据时，模型只保留相对比例。
 
@@ -35,7 +39,7 @@ ln -s "$(pwd)/skills/$skill" "$HOME/.agents/skills/"
 
 > 用 `$video-to-3d` 对 `box.mov` 做精细建模。纸箱长边实测 530 mm。导出带贴图的 GLB，预留 5 帧做同机位对照，并标出没拍到的区域。
 
-可以让 Agent 根据素材选方案，也可以直接指定以下六种方案之一。指定“全部方案”时会包含 `blender`，指定“原来五种”时只运行前五种。
+可以直接指定下表中的一种或多种方案，覆盖默认流程。指定“全部方案”时会包含 `blender`，指定“原来五种”时只运行前五种。
 
 | 方案 | 适用场景 |
 | --- | --- |
@@ -52,7 +56,19 @@ ln -s "$(pwd)/skills/$skill" "$HOME/.agents/skills/"
 
 [选帧](skills/video-to-3d/references/input.md) 需要 FFmpeg、ffprobe、NumPy 和 OpenCV。[检查 GLB](skills/video-to-3d/references/quality.md) 还需 Pillow 和 trimesh。运行 Apple Object Capture 需要支持 RealityKit 摄影测量的 Mac 和 Swift 编译器。
 
-如果只需要几何形状或碰撞网格，可以明确要求省去贴图和渲染。
+只需要碰撞网格时，可明确要求免渲染。[碰撞网格工具](skills/video-to-3d/scripts/collision_mesh.py) 将单个刚体或连杆的简化 GLB 或 OBJ 导出为三角面 OBJ，检查闭合性、绕序和尺寸并回读。需要 NumPy、trimesh 4、SciPy 和 Pillow。动力学和接触效果仍需在目标引擎中验证。
+
+#### 仿真视觉对齐（Sim-to-Real）
+
+已有工程可单独做[视觉对齐](skills/video-to-3d/references/sim-to-real.md)，无需重新环拍。请提供仿真工程、可回放的轨迹、相机信息和带时间戳的实拍数据。仿真工程、rollout 代码和采集数据由项目提供，Skill 中仅包含操作指南和通用工具。
+
+> 用 `$video-to-3d` 只对齐头部相机和前鱼眼相机。固定已录制的状态和动作，在渲染副本中调整光照、材质和成像参数，按相机报告留出片段中工作区与接触区的误差。
+
+1. 用 [verify_replay.py](skills/video-to-3d/scripts/verify_replay.py) 在渲染前后核对指定文件的内容，另行逐帧检查状态与动作。
+2. 同步时间并核对投影。已知内参时，用[外参拟合工具](skills/video-to-3d/references/camera-fit.md) 标定固定针孔或鱼眼相机，用留出点检查重投影误差。
+3. 用 [domain_gap.py](skills/video-to-3d/scripts/domain_gap.py) 比较已配对的实拍、原始渲染和优化渲染，按区域统计灰度与 RGB 平均绝对误差。动作不一致时，只对能够配准的区域做像素比较。
+
+相机拟合需要 NumPy 和 OpenCV 4，视频评估还需要 FFmpeg 和 ffprobe。
 
 #### 机械建模与渲染
 
